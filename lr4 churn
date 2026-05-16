@@ -1,0 +1,52 @@
+import pandas as pd 
+import numpy as np 
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder, MinMaxScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, r2_score, mean_squared_error
+from sklearn.linear_model import LogisticRegression
+df = pd.read_csv("7 churn.csv")
+
+# Stronger missing value cleaning
+df = df.replace(r'^\s*$', np.nan, regex=True)  # empty strings
+df = df.replace([' ', '', '?', 'NA', 'N/A'], np.nan)
+df = df.dropna()
+# drop missing values from dataset
+df=df.dropna()
+
+df=df[['gender','SeniorCitizen','Partner','Dependents','tenure','PhoneService','Contract','Churn',"TotalCharges"]]
+x =  df.drop("Churn",axis=1)
+y = df['Churn']
+
+# test train split the data 
+x_train,x_test,y_train,y_test = train_test_split (x,y,test_size=0.2,random_state=42)
+
+# EXTRACT NUMERIC AND CATAGORICAL DATA 
+numeric = ['tenure',"TotalCharges"]
+cata = ['gender','SeniorCitizen','Partner','Dependents','PhoneService','Contract']
+
+
+
+# NOW APPLY THE METHODS TO NORMALIZED THE DATA 
+scaler = MinMaxScaler()
+x_train_numeric = scaler.fit_transform(x_train[numeric])   # ✅ Fit on train
+x_test_numeric = scaler.transform(x_test[numeric])         # ✅ Transform test
+
+# now one hot encoder on catagorical dataset
+one = OneHotEncoder(drop="first", sparse_output=False)
+x_train_cata = one.fit_transform(x_train[cata])   # ✅ Fit on train FIRST
+x_test_cata = one.transform(x_test[cata])         # ✅ Then transform test
+
+# Merge features
+x_train_final = np.hstack([x_train_numeric, x_train_cata])
+x_test_final = np.hstack([x_test_numeric, x_test_cata])
+
+# Train model
+model = LogisticRegression()
+model.fit(x_train_final, y_train)
+
+# Predict
+y_predict = model.predict(x_test_final)
+
+# Accuracy
+print(f"Accuracy: {accuracy_score(y_test, y_predict)*100:.2f}%")
